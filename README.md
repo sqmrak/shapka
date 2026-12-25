@@ -3,7 +3,7 @@
 **native 4pda forum client, ios 5 and later, armv7 and arm64, one ipa**
 
 > [!NOTE]
-> version `v1.0.0-stable`. nothing has been run on a device or a simulator by the build.
+> version `v1.1.0-stable`. nothing has been run on a device or a simulator by the build.
 
 ## devices
 
@@ -82,7 +82,7 @@
 
 ## install
 
-the release carries `Shapka-v1.0.0-stable.ipa`. `meow build` also writes a deb for a jailbreak. the executable carries `packaging/entitlements.plist`: without it ios 6 answers the keychain with -25308 and the login key cannot be saved.
+the release carries `Shapka-v1.1.0-stable.ipa`. `meow build` also writes a deb for a jailbreak. the executable carries `packaging/entitlements.plist`: without it ios 6 answers the keychain with -25308 and the login key cannot be saved.
 
 ```bash
 meow install --host <device-ip> --legacy build/shapka_*.deb
