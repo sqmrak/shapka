@@ -3,6 +3,7 @@
 #import "FPSettings.h"
 #import "FPLoginController.h"
 #import "FPQMSController.h"
+#import "FPSearchController.h"
 
 @implementation FPForumsController
 
@@ -29,6 +30,7 @@
     [super loadView];
     self.appBar.title = @"4PDA";
     self.appBar.subtitle = @"Форум";
+    [self.appBar addActionWithIcon:FPIconSearch target:self action:@selector(openSearch)].accessibilityLabel = @"Поиск тем";
     [self.appBar addActionWithIcon:FPIconPerson target:self action:@selector(openAccount)].accessibilityLabel = @"Аккаунт";
     [self.appBar addActionWithIcon:FPIconMessage target:self action:@selector(openMessages)].accessibilityLabel = @"Сообщения";
     [self.appBar addActionWithIcon:FPIconRefresh target:self action:@selector(reloadFromUser)].accessibilityLabel = @"Обновить";
@@ -44,6 +46,13 @@
     _index = [[self.api cachedForumIndex] retain];
     [self rebuildRows];
     if (![_index count]) [self.stateView showLoading];
+}
+
+- (void)openSearch
+{
+    FPSearchController *controller = [[FPSearchController alloc] initWithApi:self.api];
+    [self.navigationController pushViewController:controller animated:YES];
+    [controller release];
 }
 
 - (void)openMessages

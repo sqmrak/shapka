@@ -30,8 +30,35 @@ static int span_is(fp_span s, const char *expected)
     return fp_text_decode(s, out, sizeof(out), &w) == FP_TEXT_OK && strcmp(out, expected) == 0;
 }
 
+static void test_search(void)
+{
+    const char *reply = "[2,0,2,[[2,123,\"iPhone\",\"phone\",32,17,1234,5,\"user\"],[2,124,\"iPad\",\"\",0,0,0,0,\"\"]]]";
+    const char *bad = "[2,0,1,[[1,123,\"wrong kind\"]]]";
+    const char *empty = "[2,0,0,[]]";
+    fp_forum_page page;
+    size_t length, i;
+    uint8_t *captured = load("search.reply", &length);
+    assert(fp_forum_parse_search(captured, length, &page) == FP_FORUM_OK);
+    assert(page.topic_total >= 30 && page.topic_count == 30 && page.topics[0].id > 0);
+    fp_forum_page_free(&page);
+    for (i = 0; i < length; i += 13) {
+        assert(fp_forum_parse_search(captured, i, &page) != FP_FORUM_OK);
+        assert(page.topics == NULL);
+    }
+    free(captured);
+    assert(fp_forum_parse_search((const uint8_t *)reply, strlen(reply), &page) == FP_FORUM_OK);
+    assert(page.topic_total == 2 && page.topic_count == 2 && page.topics[0].id == 123 && page.topics[0].posts == 17);
+    fp_forum_page_free(&page);
+    assert(fp_forum_parse_search((const uint8_t *)bad, strlen(bad), &page) == FP_FORUM_INVALID);
+    assert(page.topics == NULL && page.topic_count == 0);
+    assert(fp_forum_parse_search((const uint8_t *)empty, strlen(empty), &page) == FP_FORUM_OK);
+    assert(page.topic_total == 0 && page.topic_count == 0);
+    fp_forum_page_free(&page);
+}
+
 int main(void)
 {
+    test_search();
     size_t length, i;
     uint8_t *reply;
     fp_forum_index index;

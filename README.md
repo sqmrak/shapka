@@ -13,7 +13,8 @@
 
 ## features
 
-- forum sections, topic lists, messages with paging, login and settings
+- forum sections, topic lists, search by topic title, messages with paging, login and settings
+- search covers forum topic titles, with windows of 30 up to the server limit of 10,000; the guest route carries the search terms, and text must fit windows-1251
 - bottom bar: news, forums, favorites, settings; each tab keeps its own navigation stack
 - lists page by 30 topics or by the posts-per-page setting; swipe left or right, or use the page bar (the page number opens a jump dialog); the first strip of the screen is left to the swipe back
 - the first post of a topic comes with every page of the server; on later pages it is a collapsed card

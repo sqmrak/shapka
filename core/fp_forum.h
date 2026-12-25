@@ -155,6 +155,7 @@ typedef struct {
 
 /* a reply is the whole document [id, status, ...]; a nonzero status gives FP_FORUM_SERVER */
 fp_forum_status fp_forum_parse_index(const uint8_t *reply, size_t length, fp_forum_index *index);
+fp_forum_status fp_forum_parse_search(const uint8_t *reply, size_t length, fp_forum_page *page);
 fp_forum_status fp_forum_parse_page(const uint8_t *reply, size_t length, fp_forum_page *page);
 fp_forum_status fp_forum_parse_topic(const uint8_t *reply, size_t length, fp_topic_page *topic);
 /* the reply of mf: total, then one entry per favorite of the requested window */

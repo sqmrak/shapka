@@ -27,6 +27,12 @@ int main(void)
     assert(!allow("fs", "[139,0,201]"));
     assert(!allow("fr", "[123,0,20,1]"));
     assert(!allow("fr", "[123,-1,20,0]"));
+    assert(allow("rc", "[458754,[0],[0],[0],\"iphone\",0,30]"));
+    assert(allow("rc", "[458754,[0],[0],[0],\"test\",9990,30]"));
+    assert(!allow("rc", "[458754,[1],[0],[0],\"test\",0,30]"));
+    assert(!allow("rc", "[458754,[0],[0],[0],\"test\",1,30]"));
+    assert(!allow("rc", "[458754,[0],[0],[0],\"test\",10020,30]"));
+    assert(!allow("rc", "[458754,[0],[0],[0],\"\",0,30]"));
     assert(!allow("ml", "[]"));
     puts("guest request tests passed");
     return 0;

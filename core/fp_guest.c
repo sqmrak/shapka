@@ -9,6 +9,23 @@ int fp_guest_request_allowed(const char *operation, const uint8_t *document, siz
     size_t count, expected, i, j;
     uint32_t values[4] = {0, 0, 0, 0};
     if (!operation || !document) return 0;
+    if (!strcmp(operation, "rc")) {
+        static const char prefix[] = "[458754,[0],[0],[0],";
+        fp_document_token search[11];
+        size_t used, q, offset = 0;
+        if (length > 1600 || length < sizeof(prefix) + 7 || memcmp(document, prefix, sizeof(prefix) - 1)) return 0;
+        if (fp_document_parse(document, length, search, 11, &used) != FP_DOCUMENT_OK || used != 11 ||
+            search[0].children != 7 || search[8].parent != 0 || search[9].parent != 0 || search[10].parent != 0 ||
+            search[8].type != FP_DOCUMENT_STRING || search[8].length < 3 || search[8].length > 1538 ||
+            search[9].type != FP_DOCUMENT_INTEGER || search[10].type != FP_DOCUMENT_INTEGER ||
+            search[10].length != 2 || memcmp(document + search[10].offset, "30", 2)) return 0;
+        for (q = 0; q < search[9].length; q++) {
+            unsigned digit = (unsigned)document[search[9].offset + q] - '0';
+            if (digit > 9 || offset > (9990u - digit) / 10) return 0;
+            offset = offset * 10 + digit;
+        }
+        return offset <= 9990 && offset % 30 == 0;
+    }
     if (!strcmp(operation, "sl")) return length == 11 && !memcmp(document, "[0,30,-1,0]", 11);
     if (!strcmp(operation, "fi")) expected = 0;
     else if (!strcmp(operation, "fn") || !strcmp(operation, "sa")) expected = 1;

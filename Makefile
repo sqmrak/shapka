@@ -61,7 +61,7 @@ build/test_text: core/fp_text.c core/fp_text.h tests/test_text.c
 	mkdir -p build
 	$(CC) $(CFLAGS) -Icore core/fp_text.c tests/test_text.c -o $@
 
-build/test_forum: core/fp_forum.c core/fp_forum.h core/fp_text.c core/fp_document.c tests/test_forum.c tests/fixtures/index.reply tests/fixtures/forum.reply tests/fixtures/topic.reply
+build/test_forum: core/fp_forum.c core/fp_forum.h core/fp_text.c core/fp_document.c tests/test_forum.c tests/fixtures/index.reply tests/fixtures/forum.reply tests/fixtures/topic.reply tests/fixtures/search.reply
 	mkdir -p build
 	$(CC) $(CFLAGS) -Icore core/fp_forum.c core/fp_text.c core/fp_document.c tests/test_forum.c -o $@
 

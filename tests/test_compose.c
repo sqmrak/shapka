@@ -3,8 +3,21 @@
 #include <stdio.h>
 #include <string.h>
 
+static void test_search(void)
+{
+    uint8_t out[128];
+    size_t written = 0;
+    const uint8_t text[] = "a\"b";
+    const char *expected = "[458754,[0],[0],[0],\"a\\\"b\",30,30]";
+    assert(fp_compose_search(text, sizeof(text) - 1, 30, out, sizeof(out), &written) == FP_DOCUMENT_OK);
+    assert(written == strlen(expected) && memcmp(out, expected, written) == 0);
+    assert(fp_compose_search(text, sizeof(text) - 1, 1, out, sizeof(out), &written) == FP_DOCUMENT_INVALID);
+    assert(fp_compose_search(text, sizeof(text) - 1, 0, out, 4, &written) == FP_DOCUMENT_LIMIT);
+}
+
 int main(void)
 {
+    test_search();
     uint8_t out[256];
     size_t n, i;
     static const uint8_t body[] = {'a', '"', '\n', 0xcf};

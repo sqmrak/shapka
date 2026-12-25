@@ -135,7 +135,7 @@ UIImage *FPIcon(FPIconKind kind, CGFloat size, UIColor *color)
     static NSString *const names[] = {
         @"ex_back", @"ex_retry", @"ex_gear", @"ex_person", @"ex_arrowdown", @"ex_arrowdown",
         @"ex_chevronright", @"ex_chevronright", @"ex_document", @"ex_close", @"ex_check", @"ex_chats",
-        @"ex_fave", @"ex_star", @"ex_megaphone", @"ex_home", @"ex_compose", @"ex_chats"
+        @"ex_fave", @"ex_star", @"ex_megaphone", @"ex_home", @"ex_compose", @"ex_chats", @""
     };
     static NSMutableDictionary *cache;
     CGFloat scale = [[UIScreen mainScreen] scale];
@@ -151,18 +151,32 @@ UIImage *FPIcon(FPIconKind kind, CGFloat size, UIColor *color)
         image = [[[cache objectForKey:key] retain] autorelease];
     }
     if (image) return image;
-    source = [UIImage imageNamed:names[kind]];
-    if (!source) { NSLog(@"Shapka: missing icon %@", names[kind]); return nil; }
-    if (kind == FPIconChevronUp || kind == FPIconChevronLeft)
-        source = [UIImage imageWithCGImage:source.CGImage scale:source.scale orientation:UIImageOrientationDown];
-    UIGraphicsBeginImageContextWithOptions(CGSizeMake(size, size), NO, 0);
-    c = UIGraphicsGetCurrentContext();
-    [source drawInRect:CGRectMake(0, 0, size, size)];
-    CGContextSetBlendMode(c, kCGBlendModeSourceIn);
-    CGContextSetFillColorWithColor(c, color.CGColor);
-    CGContextFillRect(c, CGRectMake(0, 0, size, size));
-    image = UIGraphicsGetImageFromCurrentImageContext();
-    UIGraphicsEndImageContext();
+    if (kind == FPIconSearch) {
+        UIGraphicsBeginImageContextWithOptions(CGSizeMake(size, size), NO, 0);
+        CGContextRef context = UIGraphicsGetCurrentContext();
+        CGContextSetStrokeColorWithColor(context, color.CGColor);
+        CGContextSetLineWidth(context, MAX(1.5f, size * 0.085f));
+        CGContextSetLineCap(context, kCGLineCapRound);
+        CGContextStrokeEllipseInRect(context, CGRectMake(size * 0.16f, size * 0.14f, size * 0.56f, size * 0.56f));
+        CGContextMoveToPoint(context, size * 0.64f, size * 0.63f);
+        CGContextAddLineToPoint(context, size * 0.86f, size * 0.85f);
+        CGContextStrokePath(context);
+        image = UIGraphicsGetImageFromCurrentImageContext();
+        UIGraphicsEndImageContext();
+    } else {
+        source = [UIImage imageNamed:names[kind]];
+        if (!source) { NSLog(@"Shapka: missing icon %@", names[kind]); return nil; }
+        if (kind == FPIconChevronUp || kind == FPIconChevronLeft)
+            source = [UIImage imageWithCGImage:source.CGImage scale:source.scale orientation:UIImageOrientationDown];
+        UIGraphicsBeginImageContextWithOptions(CGSizeMake(size, size), NO, 0);
+        c = UIGraphicsGetCurrentContext();
+        [source drawInRect:CGRectMake(0, 0, size, size)];
+        CGContextSetBlendMode(c, kCGBlendModeSourceIn);
+        CGContextSetFillColorWithColor(c, color.CGColor);
+        CGContextFillRect(c, CGRectMake(0, 0, size, size));
+        image = UIGraphicsGetImageFromCurrentImageContext();
+        UIGraphicsEndImageContext();
+    }
     if (image) {
         @synchronized([UIImage class]) {
             if ([cache count] < 256) [cache setObject:image forKey:key];

@@ -293,6 +293,43 @@ static fp_forum_status read_topic_entry(const doc *d, size_t item, fp_topic_entr
     return FP_FORUM_OK;
 }
 
+fp_forum_status fp_forum_parse_search(const uint8_t *reply, size_t length, fp_forum_page *page)
+{
+    doc d;
+    fp_forum_status status;
+    size_t list, n, i;
+    if (!page) return FP_FORUM_INVALID;
+    memset(page, 0, sizeof(*page));
+    status = doc_open(&d, reply, length);
+    if (status != FP_FORUM_OK) return status;
+    status = check_reply(&d);
+    if (status != FP_FORUM_OK) goto done;
+    list = child(&d, 0, 3);
+    if (!read_int(&d, child(&d, 0, 2), &page->topic_total) || page->topic_total < 0 || !is_array(&d, list)) { status = FP_FORUM_INVALID; goto done; }
+    n = child_count(&d, list);
+    if (n > FP_FORUM_ENTRY_LIMIT) { status = FP_FORUM_LIMIT; goto done; }
+    if (n) {
+        page->topics = (fp_topic_entry *)calloc(n, sizeof(*page->topics));
+        if (!page->topics) { status = FP_FORUM_MEMORY; goto done; }
+        for (i = 0; i < n; i++) {
+            size_t item = child(&d, list, i);
+            fp_topic_entry *t = &page->topics[i];
+            int32_t kind;
+            if (child_count(&d, item) < 9 || !read_i32(&d, child(&d, item, 0), &kind) || kind != 2 ||
+                !read_i32(&d, child(&d, item, 1), &t->id) || t->id <= 0 ||
+                !read_span(&d, child(&d, item, 2), &t->title) || !read_span(&d, child(&d, item, 3), &t->description) ||
+                !read_i32(&d, child(&d, item, 4), &t->flags) || !read_int(&d, child(&d, item, 5), &t->posts) ||
+                !read_int(&d, child(&d, item, 6), &t->date) || !read_i32(&d, child(&d, item, 7), &t->last_user_id) ||
+                !read_span(&d, child(&d, item, 8), &t->last_user)) { status = FP_FORUM_INVALID; goto done; }
+        }
+    }
+    page->topic_count = n;
+done:
+    doc_close(&d);
+    if (status != FP_FORUM_OK) fp_forum_page_free(page);
+    return status;
+}
+
 fp_forum_status fp_forum_parse_page(const uint8_t *reply, size_t length, fp_forum_page *page)
 {
     doc d;

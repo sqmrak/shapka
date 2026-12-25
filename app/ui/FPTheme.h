@@ -63,7 +63,8 @@ typedef enum {
     FPIconNews,
     FPIconHome,
     FPIconReply,
-    FPIconMessage
+    FPIconMessage,
+    FPIconSearch
 } FPIconKind;
 
 /* a tinted icon drawn at the screen scale and cached by kind, size and color */

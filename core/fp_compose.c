@@ -112,3 +112,17 @@ const char *fp_compose_karma_refusal(int32_t status)
     if (status < 4 || status > 13) return NULL;
     return text[status - 4];
 }
+
+fp_document_status fp_compose_search(const uint8_t *text, size_t length, int32_t offset, uint8_t *out, size_t capacity, size_t *written)
+{
+    char suffix[32];
+    size_t at = 0;
+    if (written) *written = 0;
+    if (!written || !out || !text || !length || length > 256 || offset < 0 || offset > 9990 || offset % 30) return FP_DOCUMENT_INVALID;
+    snprintf(suffix, sizeof(suffix), ",%d,30]", (int)offset);
+    if (append(out, capacity, &at, "[458754,[0],[0],[0],") != FP_DOCUMENT_OK ||
+        quote(out, capacity, &at, text, length) != FP_DOCUMENT_OK ||
+        append(out, capacity, &at, suffix) != FP_DOCUMENT_OK) return FP_DOCUMENT_LIMIT;
+    *written = at;
+    return FP_DOCUMENT_OK;
+}

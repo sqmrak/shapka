@@ -31,6 +31,7 @@ extern NSString *const FPApiAccountNotification;
 - (NSArray *)cachedNews;
 - (void)loadNews:(FPApiCompletion)completion;
 - (void)loadNewsArticle:(NSInteger)identifier completion:(FPApiCompletion)completion;
+- (void)searchTopics:(NSString *)query offset:(NSInteger)offset completion:(FPApiCompletion)completion;
 - (void)loadForumIndex:(FPApiCompletion)completion;
 - (void)loadForum:(NSInteger)forumId offset:(NSInteger)offset count:(NSInteger)count completion:(FPApiCompletion)completion;
 - (void)loadTopic:(NSInteger)topicId offset:(NSInteger)offset count:(NSInteger)count completion:(FPApiCompletion)completion;

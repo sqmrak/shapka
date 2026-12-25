@@ -108,10 +108,10 @@ NSArray *FPParseForumIndex(NSData *reply, NSError **error)
     return list;
 }
 
-FPForumPage *FPParseForumPage(NSData *reply, NSError **error)
+static FPForumPage *FPParseForumPageKind(NSData *reply, NSError **error, BOOL search)
 {
     fp_forum_page page;
-    fp_forum_status status = fp_forum_parse_page([reply bytes], [reply length], &page);
+    fp_forum_status status = search ? fp_forum_parse_search([reply bytes], [reply length], &page) : fp_forum_parse_page([reply bytes], [reply length], &page);
     FPForumPage *result;
     NSMutableArray *topics;
     size_t i;
@@ -141,6 +141,16 @@ FPForumPage *FPParseForumPage(NSData *reply, NSError **error)
     result.topics = topics;
     fp_forum_page_free(&page);
     return result;
+}
+
+FPForumPage *FPParseForumPage(NSData *reply, NSError **error)
+{
+    return FPParseForumPageKind(reply, error, NO);
+}
+
+FPForumPage *FPParseSearchPage(NSData *reply, NSError **error)
+{
+    return FPParseForumPageKind(reply, error, YES);
 }
 
 FPTopicPage *FPParseTopicPage(NSData *reply, NSError **error)

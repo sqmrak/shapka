@@ -259,6 +259,23 @@ static NSData *FPEncodeMessage(NSString *text)
     return encoded;
 }
 
+- (void)searchTopics:(NSString *)query offset:(NSInteger)offset completion:(FPApiCompletion)completion
+{
+    NSData *body = [query dataUsingEncoding:NSWindowsCP1251StringEncoding allowLossyConversion:NO];
+    if (![body length] || [body length] > 256 || offset < 0 || offset > 9990) {
+        completion(nil, FPApiError(1, @"Введите запрос до 256 символов в кодировке форума"));
+        return;
+    }
+    NSMutableData *arguments = [NSMutableData dataWithLength:[body length] * 6 + 64];
+    size_t written = 0;
+    if (fp_compose_search([body bytes], [body length], (int32_t)offset, [arguments mutableBytes], [arguments length], &written) != FP_DOCUMENT_OK) {
+        completion(nil, FPApiError(1, @"Не удалось подготовить поиск"));
+        return;
+    }
+    [arguments setLength:written];
+    [self perform:@"rc" data:arguments parse:^id(NSData *reply, NSError **error) { return FPParseSearchPage(reply, error); } completion:completion];
+}
+
 - (void)sendReply:(NSString *)text topic:(NSInteger)topicId completion:(FPApiDone)completion
 {
     if ([self memberId] <= 0) { completion(FPApiError(1, @"Войдите, чтобы ответить")); return; }

@@ -150,6 +150,7 @@ extern NSString *const FPModelErrorDomain;
 
 /* the parsers return nil and fill error when the reply is malformed; they are safe on any thread */
 NSArray *FPParseForumIndex(NSData *reply, NSError **error);
+FPForumPage *FPParseSearchPage(NSData *reply, NSError **error);
 FPForumPage *FPParseForumPage(NSData *reply, NSError **error);
 FPTopicPage *FPParseTopicPage(NSData *reply, NSError **error);
 /* the members who rated a post, newest first as the server sends them: dictionaries with member, name, value (+1 or -1) and time */
