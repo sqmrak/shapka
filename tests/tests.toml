@@ -1,0 +1,87 @@
+# host tests of the portable core: c99, local sockets and recorded replies, see tools/meow
+
+[test.webp]
+src = ["core/fp_webp.c", "tests/test_webp.c", "vendor/libwebp/src/dec/alpha_dec.c", "vendor/libwebp/src/dec/buffer_dec.c", "vendor/libwebp/src/dec/frame_dec.c", "vendor/libwebp/src/dec/idec_dec.c", "vendor/libwebp/src/dec/io_dec.c", "vendor/libwebp/src/dec/quant_dec.c", "vendor/libwebp/src/dec/tree_dec.c", "vendor/libwebp/src/dec/vp8_dec.c", "vendor/libwebp/src/dec/vp8l_dec.c", "vendor/libwebp/src/dec/webp_dec.c", "vendor/libwebp/src/dsp/alpha_processing.c", "vendor/libwebp/src/dsp/cpu.c", "vendor/libwebp/src/dsp/dec.c", "vendor/libwebp/src/dsp/dec_clip_tables.c", "vendor/libwebp/src/dsp/filters.c", "vendor/libwebp/src/dsp/lossless.c", "vendor/libwebp/src/dsp/rescaler.c", "vendor/libwebp/src/dsp/upsampling.c", "vendor/libwebp/src/dsp/yuv.c", "vendor/libwebp/src/utils/bit_reader_utils.c", "vendor/libwebp/src/utils/color_cache_utils.c", "vendor/libwebp/src/utils/filters_utils.c", "vendor/libwebp/src/utils/huffman_utils.c", "vendor/libwebp/src/utils/palette.c", "vendor/libwebp/src/utils/quant_levels_dec_utils.c", "vendor/libwebp/src/utils/rescaler_utils.c", "vendor/libwebp/src/utils/random_utils.c", "vendor/libwebp/src/utils/thread_utils.c", "vendor/libwebp/src/utils/utils.c"]
+cflags = ["-std=c99", "-O2", "-DHAVE_CONFIG_H", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Icore", "-Ivendor/libwebp/src", "-Ivendor/libwebp"]
+inputs = ["tests/fixtures/news_image.webp"]
+
+[test.news_image]
+src = ["core/fp_news_image.c", "tests/test_news_image.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.http]
+src = ["core/fp_http.c", "tests/test_http.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.guest]
+src = ["core/fp_guest.c", "core/fp_document.c", "tests/test_guest.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.frame]
+src = ["core/fp_frame.c", "tests/test_frame.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+libs = ["z"]
+
+[test.document]
+src = ["core/fp_document.c", "tests/test_document.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.compose]
+src = ["core/fp_compose.c", "core/fp_document.c", "tests/test_compose.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.qms]
+src = ["core/fp_qms.c", "core/fp_document.c", "tests/test_qms.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.text]
+src = ["core/fp_text.c", "tests/test_text.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.forum]
+src = ["core/fp_forum.c", "core/fp_text.c", "core/fp_document.c", "tests/test_forum.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+inputs = ["tests/fixtures/index.reply", "tests/fixtures/forum.reply", "tests/fixtures/topic.reply", "tests/fixtures/search.reply"]
+
+[test.bbcode]
+src = ["core/fp_bbcode.c", "tests/test_bbcode.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.session]
+src = ["core/fp_session.c", "core/fp_tls.c", "core/fp_document.c", "core/fp_frame.c", "core/fp_auth.c", "core/fp_client.c", "core/fp_resolve.c", "tests/test_session.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore", "-pthread"]
+libs = ["z", "ssl", "crypto", "pthread"]
+
+# test_tls.py starts this client against a local server
+[step.tls-client]
+run = [["${MEOW_HOST_CC}", "-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore", "-pthread", "core/fp_session.c", "core/fp_tls.c", "core/fp_document.c", "core/fp_frame.c", "core/fp_resolve.c", "core/fp_client.c", "core/fp_auth.c", "tests/tls_client.c", "-lz", "-lssl", "-lcrypto", "-o", "build/test_tls_client"]]
+inputs = ["core/*.h"]
+outputs = ["build/test_tls_client"]
+
+[test.tls]
+run = ["python3", "tests/test_tls.py"]
+needs = ["tls-client"]
+inputs = ["build/test_tls_client"]
+
+[test.theme_settings]
+src = ["core/fp_theme_settings.c", "tests/test_theme_settings.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.news_body]
+src = ["core/fp_news_body.c", "core/fp_news_article.c", "core/fp_bbcode.c", "core/fp_text.c", "tests/test_news_body.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+
+[test.news_article]
+src = ["core/fp_news_article.c", "core/fp_text.c", "core/fp_bbcode.c", "tests/test_news_article.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore"]
+inputs = ["tests/fixtures/news_article.html"]
+
+[test.tls_split]
+src = ["core/fp_tls.c", "tests/test_tls_split.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore", "-pthread"]
+libs = ["ssl", "crypto", "pthread"]
+
+[test.resolve]
+src = ["core/fp_resolve.c", "tests/test_resolve.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore", "-pthread"]
+libs = ["pthread"]

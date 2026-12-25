@@ -82,25 +82,23 @@
 
 ## install
 
-the build makes a signed ipa, `build/ios-core/Shapka-v1.0.0-stable.ipa`. sign the executable with `packaging/entitlements.plist`: without it ios 6 answers the keychain with -25308 and the login key cannot be saved.
+the release carries `Shapka-v1.0.0-stable.ipa`. `meow build` also writes a deb for a jailbreak. the executable carries `packaging/entitlements.plist`: without it ios 6 answers the keychain with -25308 and the login key cannot be saved.
 
 ```bash
-unzip Shapka-v1.0.0-stable.ipa
-scp -r Payload/Shapka.app root@<device-ip>:/Applications/
-ssh root@<device-ip> 'chown -R mobile:wheel /Applications/Shapka.app; su mobile -c uicache'
+meow install --host <device-ip> --legacy build/shapka_*.deb
 ```
 
 bundle id: `com.sqmrak.shapka`
 
 ## build
 
+built with meow by sqmrak, https://github.com/sqmrak/meow
+
 ```bash
-make test
-make ipa-signed
+meow test          # host tests of core/
+meow build         # tests, both slices, release checks, the ipa and the deb
 ```
 
-`make ipa` stops at `Shapka-unsigned.ipa`. `ipa-signed` signs with `ldid` and checks that `Info.plist` and the file name agree on the version.
+needs `FP_IOS_SDK_V7` (an sdk with `usr/lib/crt1.3.1.o`, such as 6.1), `FP_OPENSSL_V7` and `FP_OPENSSL_V64`. `FP_IOS_TC`, `FP_IOS_SDK_V64` and `FP_IOS_CRT_V7` override what meow finds.
 
-needs `FP_IOS_TC FP_IOS_SDK_V7 FP_IOS_SDK_V64 FP_OPENSSL_V7 FP_OPENSSL_V64`; `FP_IOS_BUILD` moves the output, `FP_VERSION` sets the name.
-
-host tests need python 3, zlib, openssl headers and the openssl command. they use local sockets, a temporary tls certificate and replies captured from the public service as guest (`tests/fixtures`). `make integration-probe` is an optional guest request to `app.4pda.to:993`.
+host tests need python 3, zlib, openssl headers and the openssl command. they use local sockets, a temporary tls certificate and replies captured from the public service as guest (`tests/fixtures`). `meow build integration-probe` is an optional guest request to `app.4pda.to:993`.

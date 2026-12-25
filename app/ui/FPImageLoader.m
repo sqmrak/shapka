@@ -121,7 +121,7 @@ static UIImage *FPImageDecode(NSData *data, CGSize points, BOOL circle, CGFloat 
     if (circle) {
         size_t side = (size_t)ceilf(points.width * scale);
         CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-        CGContextRef c = CGBitmapContextCreate(NULL, side, side, 8, 0, space, kCGImageAlphaPremultipliedLast);
+        CGContextRef c = CGBitmapContextCreate(NULL, side, side, 8, 0, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
         CGColorSpaceRelease(space);
         if (c) {
             CGFloat w = (CGFloat)CGImageGetWidth(thumb), h = (CGFloat)CGImageGetHeight(thumb);

@@ -1,0 +1,191 @@
+# make everything outperform without waiting
+# by sqmrak :3
+
+# parallel incremental build of shapka, see tools/meow
+# the compile graph, the packages and their checks live here, the host tests in tests/tests.toml
+
+# `meow build` with no name builds the ipa and the deb
+default = ["ipa", "deb"]
+
+include = ["tests/tests.toml"]
+
+[vars]
+TC = "${FP_IOS_TC:-${MEOW_TC}}"
+SDK_V7 = "${FP_IOS_SDK_V7}"
+SDK_V64 = "${FP_IOS_SDK_V64:-${MEOW_SDK_ARM64}}"
+# ios 5 needs the crt1.3.1.o start file
+CRT_V7 = "${FP_IOS_CRT_V7:-${SDK_V7}/usr/lib/crt1.3.1.o}"
+
+[slice.armv7]
+cc = "${TC}/clang"
+ar = "${TC}/llvm-ar"
+flags = ["-target", "armv7-apple-ios5.0", "-B", "${TC}", "-isysroot", "${SDK}"]
+[slice.armv7.vars]
+SDK = "${SDK_V7}"
+OSSL = "${FP_OPENSSL_V7}"
+
+[slice.arm64]
+cc = "${TC}/clang"
+ar = "${TC}/llvm-ar"
+flags = ["-target", "arm64-apple-ios7.0", "-B", "${TC}", "-isysroot", "${SDK}"]
+[slice.arm64.vars]
+SDK = "${SDK_V64}"
+OSSL = "${FP_OPENSSL_V64}"
+
+[target.app]
+slices = ["armv7", "arm64"]
+output = "build/${slice}/Shapka"
+# static openssl keeps the runtime dependencies to the system
+ldflags = ["${OSSL}/lib/libssl.a", "${OSSL}/lib/libcrypto.a",
+           "-framework", "UIKit", "-framework", "Foundation", "-framework", "CoreFoundation",
+           "-framework", "CoreGraphics", "-framework", "CoreText", "-framework", "QuartzCore",
+           "-framework", "ImageIO", "-framework", "Security", "-lz"]
+[target.app.per_slice.armv7]
+ldflags = ["-nostartfiles", "${CRT_V7}"]
+[[target.app.src]]
+files = ["core/*.c"]
+cflags = ["-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-I${OSSL}/include", "-Ivendor/libwebp/src"]
+# libwebp is vendored as is, so it builds without the project warning flags; ios before 14 cannot decode the webp pictures of 4pda
+[[target.app.src]]
+files = [
+  "vendor/libwebp/src/dec/alpha_dec.c",
+  "vendor/libwebp/src/dec/buffer_dec.c",
+  "vendor/libwebp/src/dec/frame_dec.c",
+  "vendor/libwebp/src/dec/idec_dec.c",
+  "vendor/libwebp/src/dec/io_dec.c",
+  "vendor/libwebp/src/dec/quant_dec.c",
+  "vendor/libwebp/src/dec/tree_dec.c",
+  "vendor/libwebp/src/dec/vp8_dec.c",
+  "vendor/libwebp/src/dec/vp8l_dec.c",
+  "vendor/libwebp/src/dec/webp_dec.c",
+  "vendor/libwebp/src/dsp/alpha_processing.c",
+  "vendor/libwebp/src/dsp/cpu.c",
+  "vendor/libwebp/src/dsp/dec.c",
+  "vendor/libwebp/src/dsp/dec_clip_tables.c",
+  "vendor/libwebp/src/dsp/filters.c",
+  "vendor/libwebp/src/dsp/lossless.c",
+  "vendor/libwebp/src/dsp/rescaler.c",
+  "vendor/libwebp/src/dsp/upsampling.c",
+  "vendor/libwebp/src/dsp/yuv.c",
+  "vendor/libwebp/src/utils/bit_reader_utils.c",
+  "vendor/libwebp/src/utils/color_cache_utils.c",
+  "vendor/libwebp/src/utils/filters_utils.c",
+  "vendor/libwebp/src/utils/huffman_utils.c",
+  "vendor/libwebp/src/utils/palette.c",
+  "vendor/libwebp/src/utils/quant_levels_dec_utils.c",
+  "vendor/libwebp/src/utils/rescaler_utils.c",
+  "vendor/libwebp/src/utils/random_utils.c",
+  "vendor/libwebp/src/utils/thread_utils.c",
+  "vendor/libwebp/src/utils/utils.c",
+]
+cflags = ["-std=c99", "-O2", "-w", "-DHAVE_CONFIG_H", "-Ivendor/libwebp", "-Ivendor/libwebp/src"]
+[[target.app.src]]
+files = ["app/*/*.m"]
+cflags = ["-std=gnu99", "-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Werror", "-O2",
+          "-Icore", "-Iapp/net", "-Iapp/ui", "-Iapp/model"]
+
+# the keychain needs application-identifier and keychain-access-groups on ios 6, or every write fails with -25308
+[fat.app-fat]
+from = "app"
+output = "build/fat/Shapka"
+entitlements = "packaging/entitlements.plist"
+
+# the version in the control file is the source, both plist labels must agree
+[step.version]
+run = [["${MEOW}", "check-version", "--expect", "v${field:packaging/deb/control:Version}",
+        "--plist", "packaging/Info.plist", "FPVersionLabel"]]
+stamp = "build/stamps/version"
+
+# the optional probe connects to the public service without an account: meow build integration-probe
+[step.integration-probe]
+run = [["${MEOW_HOST_CC}", "-std=c99", "-Wall", "-Wextra", "-Werror", "-O2", "-Icore", "core/fp_session.c", "core/fp_tls.c",
+        "core/fp_document.c", "core/fp_frame.c", "tools/guest_probe.c", "-lz", "-lssl", "-lcrypto", "-o", "build/guest_probe"],
+       ["build/guest_probe"]]
+stamp = "build/stamps/probe"
+
+[verify.check-app]
+file = "build/fat/Shapka"
+slices = ["armv7", "arm64"]
+min_ios = "5.0"
+signed = true
+allow_dylibs = ["/usr/lib/libSystem.B.dylib", "/usr/lib/libobjc.A.dylib", "/usr/lib/libz.1.dylib", "/System/Library/Frameworks/"]
+needs = ["app-fat"]
+
+[ipa.ipa]
+output = "build/Shapka-v${field:packaging/deb/control:Version}.ipa"
+prefix = "Payload/Shapka.app"
+needs = ["version", "test", "check-app"]
+
+[[ipa.ipa.file]]
+from = "build/fat/Shapka"
+to = "Shapka"
+mode = "755"
+
+[[ipa.ipa.file]]
+from = "packaging/Info.plist"
+to = "Info.plist"
+
+[[ipa.ipa.file]]
+from = "resources/trust/roots.pem"
+to = "roots.pem"
+
+[[ipa.ipa.tree]]
+from = "resources/icons"
+to = ""
+
+[[ipa.ipa.tree]]
+from = "resources/ui-icons"
+to = ""
+exclude = ["README.md"]
+
+[[ipa.ipa.tree]]
+from = "resources/launch"
+to = ""
+
+[[ipa.ipa.tree]]
+from = "resources/fonts"
+to = ""
+
+# one archive for ios 5 through 16: the payload sits in /var/jb, which rootless jailbreaks
+# register directly and rootful ones copy into /Applications from postinst
+[deb.deb]
+output = "build/shapka_${field:packaging/deb/control:Version}.deb"
+control = "packaging/deb/control"
+scripts = { postinst = "packaging/deb/postinst", postrm = "packaging/deb/postrm" }
+prefix = "var/jb"
+needs = ["version", "test", "check-app"]
+forbid_setuid = true
+sh_check = ["DEBIAN/postinst", "DEBIAN/postrm"]
+require = ["var/jb/Applications/Shapka.app/Shapka", "var/jb/Applications/Shapka.app/Info.plist",
+           "var/jb/Applications/Shapka.app/roots.pem"]
+require_exec = ["var/jb/Applications/Shapka.app/Shapka", "DEBIAN/postinst", "DEBIAN/postrm"]
+
+[[deb.deb.file]]
+from = "build/fat/Shapka"
+to = "Applications/Shapka.app/Shapka"
+mode = "755"
+
+[[deb.deb.file]]
+from = "packaging/Info.plist"
+to = "Applications/Shapka.app/Info.plist"
+
+[[deb.deb.file]]
+from = "resources/trust/roots.pem"
+to = "Applications/Shapka.app/roots.pem"
+
+[[deb.deb.tree]]
+from = "resources/icons"
+to = "Applications/Shapka.app"
+
+[[deb.deb.tree]]
+from = "resources/ui-icons"
+to = "Applications/Shapka.app"
+exclude = ["README.md"]
+
+[[deb.deb.tree]]
+from = "resources/launch"
+to = "Applications/Shapka.app"
+
+[[deb.deb.tree]]
+from = "resources/fonts"
+to = "Applications/Shapka.app"
