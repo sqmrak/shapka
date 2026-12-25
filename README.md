@@ -99,6 +99,6 @@ meow test          # host tests of core/
 meow build         # tests, both slices, release checks, the ipa and the deb
 ```
 
-needs `FP_IOS_SDK_V7` (an sdk with `usr/lib/crt1.3.1.o`, such as 6.1), `FP_OPENSSL_V7` and `FP_OPENSSL_V64`. `FP_IOS_TC`, `FP_IOS_SDK_V64` and `FP_IOS_CRT_V7` override what meow finds.
+the armv7 slice needs an sdk with `usr/lib/crt1.3.1.o`, such as 6.1. the sdk and static openssl default to `tools/` and `cache/` two levels up. `FP_IOS_SDK_V7`, `FP_OPENSSL_V7`, `FP_OPENSSL_V64`, `FP_IOS_TC`, `FP_IOS_SDK_V64` and `FP_IOS_CRT_V7` override them.
 
 host tests need python 3, zlib, openssl headers and the openssl command. they use local sockets, a temporary tls certificate and replies captured from the public service as guest (`tests/fixtures`). `meow build integration-probe` is an optional guest request to `app.4pda.to:993`.

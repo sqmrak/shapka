@@ -10,8 +10,10 @@ default = ["ipa", "deb"]
 include = ["tests/tests.toml"]
 
 [vars]
+# the defaults are the dev workspace, two levels up; the variables point anywhere else
+WORKSPACE = "${root}/../.."
 TC = "${FP_IOS_TC:-${MEOW_TC}}"
-SDK_V7 = "${FP_IOS_SDK_V7}"
+SDK_V7 = "${FP_IOS_SDK_V7:-${WORKSPACE}/tools/sdks-armv7}"
 SDK_V64 = "${FP_IOS_SDK_V64:-${MEOW_SDK_ARM64}}"
 # ios 5 needs the crt1.3.1.o start file
 CRT_V7 = "${FP_IOS_CRT_V7:-${SDK_V7}/usr/lib/crt1.3.1.o}"
@@ -22,7 +24,7 @@ ar = "${TC}/llvm-ar"
 flags = ["-target", "armv7-apple-ios5.0", "-B", "${TC}", "-isysroot", "${SDK}"]
 [slice.armv7.vars]
 SDK = "${SDK_V7}"
-OSSL = "${FP_OPENSSL_V7}"
+OSSL = "${FP_OPENSSL_V7:-${WORKSPACE}/cache/senko/openssl-prefix/armv7}"
 
 [slice.arm64]
 cc = "${TC}/clang"
@@ -30,7 +32,7 @@ ar = "${TC}/llvm-ar"
 flags = ["-target", "arm64-apple-ios7.0", "-B", "${TC}", "-isysroot", "${SDK}"]
 [slice.arm64.vars]
 SDK = "${SDK_V64}"
-OSSL = "${FP_OPENSSL_V64}"
+OSSL = "${FP_OPENSSL_V64:-${WORKSPACE}/cache/senko/openssl-prefix/arm64}"
 
 [target.app]
 slices = ["armv7", "arm64"]
